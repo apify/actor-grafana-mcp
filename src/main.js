@@ -22,11 +22,13 @@ const MISSING_CREDENTIALS_MESSAGE = 'Grafana credentials are not configured, so 
 if (credentialsMissing) log.warning(MISSING_CREDENTIALS_MESSAGE);
 
 // Read-only by design: --disable-write removes every tool that changes Grafana state.
+// query_sql is the exception, for Athena. It runs SQL as written, so SQL datasource credentials must be read-only.
 const child = spawn('mcp-grafana', [
     '--transport', 'streamable-http',
     '--address', `127.0.0.1:${UPSTREAM_PORT}`,
     '--endpoint-path', MCP_PATH,
     '--disable-write',
+    '--enable-write-tools', 'query_sql',
     ...(credentialsMissing ? ['--instructions-append', MISSING_CREDENTIALS_MESSAGE] : []),
 ], {
     env: {
