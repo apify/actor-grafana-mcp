@@ -21,12 +21,21 @@ const MISSING_CREDENTIALS_MESSAGE = 'Grafana credentials are not configured, so 
 
 if (credentialsMissing) log.warning(MISSING_CREDENTIALS_MESSAGE);
 
+// mcp-grafana's default categories (v2.1.1) plus sql, which is off by default.
+// Replacing the list drops the default, so check it again when upgrading mcp-grafana.
+const ENABLED_TOOLS = [
+    'search', 'datasource', 'incident', 'prometheus', 'loki', 'alerting', 'dashboard', 'folder', 'oncall',
+    'asserts', 'pyroscope', 'navigation', 'tempo', 'annotations', 'rendering', 'snapshot', 'plugin', 'api',
+    'config', 'provisioning', 'docs', 'user', 'sql',
+];
+
 // Read-only by design: --disable-write removes every tool that changes Grafana state.
 // query_sql is the exception, for Athena. It runs SQL as written, so SQL datasource credentials must be read-only.
 const child = spawn('mcp-grafana', [
     '--transport', 'streamable-http',
     '--address', `127.0.0.1:${UPSTREAM_PORT}`,
     '--endpoint-path', MCP_PATH,
+    '--enabled-tools', ENABLED_TOOLS.join(','),
     '--disable-write',
     '--enable-write-tools', 'query_sql',
     ...(credentialsMissing ? ['--instructions-append', MISSING_CREDENTIALS_MESSAGE] : []),
