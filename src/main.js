@@ -33,12 +33,17 @@ const exitOnCrash = (name) => async (code, signal) => {
 const tailscaleAuthKey = input.tailscaleAuthKey?.trim();
 let tailscale;
 if (tailscaleAuthKey) {
-    tailscale = await startTailscale({
-        authKey: tailscaleAuthKey,
-        tags: input.tailscaleTags?.trim(),
-        hostname: `apify-grafana-mcp-${Actor.getEnv().actorRunId ?? 'local'}`.toLowerCase(),
-        onExit: exitOnCrash('tailscaled'),
-    });
+    try {
+        tailscale = await startTailscale({
+            authKey: tailscaleAuthKey,
+            tags: input.tailscaleTags?.trim(),
+            hostname: `apify-grafana-mcp-${Actor.getEnv().actorRunId ?? 'local'}`.toLowerCase(),
+            onExit: exitOnCrash('tailscaled'),
+        });
+    } catch (err) {
+        shuttingDown = true;
+        await Actor.fail(`Could not join the tailnet, check the Tailscale auth key and tags. ${err.message}`);
+    }
     log.info('Joined the tailnet, Grafana traffic goes through Tailscale');
 }
 
