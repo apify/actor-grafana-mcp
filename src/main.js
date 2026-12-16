@@ -4,6 +4,8 @@ import { pipeline } from 'node:stream';
 
 import { Actor, log } from 'apify';
 
+import { startTailscale } from './tailscale.js';
+
 await Actor.init();
 
 const input = (await Actor.getInput()) ?? {};
@@ -20,6 +22,25 @@ const MISSING_CREDENTIALS_MESSAGE = 'Grafana credentials are not configured, so 
     + 'and connect your MCP client to the task\'s Standby URL.';
 
 if (credentialsMissing) log.warning(MISSING_CREDENTIALS_MESSAGE);
+
+let shuttingDown = false;
+const exitOnCrash = (name) => async (code, signal) => {
+    if (shuttingDown) return;
+    log.error(`${name} exited`, { code, signal });
+    await Actor.exit({ exitCode: 1, statusMessage: `${name} exited unexpectedly` });
+};
+
+const tailscaleAuthKey = input.tailscaleAuthKey?.trim();
+let tailscale;
+if (tailscaleAuthKey) {
+    tailscale = await startTailscale({
+        authKey: tailscaleAuthKey,
+        tags: input.tailscaleTags?.trim(),
+        hostname: `apify-grafana-mcp-${Actor.getEnv().actorRunId ?? 'local'}`.toLowerCase(),
+        onExit: exitOnCrash('tailscaled'),
+    });
+    log.info('Joined the tailnet, Grafana traffic goes through Tailscale');
+}
 
 // mcp-grafana's default categories (v2.7.0) plus sql, which is off by default, and without dsquery.
 // Replacing the list drops the default, so check it again when upgrading mcp-grafana.
@@ -51,16 +72,12 @@ const child = spawn('mcp-grafana', [
         GRAFANA_URL: grafanaUrl || 'http://127.0.0.1:1',
         GRAFANA_SERVICE_ACCOUNT_TOKEN: serviceAccountToken,
         GRAFANA_ORG_ID: input.orgId?.toString(),
+        GRAFANA_SOCKS5_PROXY: tailscale?.proxyUrl,
     },
     stdio: ['ignore', 'inherit', 'inherit'],
 });
 
-let shuttingDown = false;
-child.on('exit', async (code, signal) => {
-    if (shuttingDown) return;
-    log.error('mcp-grafana exited', { code, signal });
-    await Actor.exit({ exitCode: 1, statusMessage: 'mcp-grafana exited unexpectedly' });
-});
+child.on('exit', exitOnCrash('mcp-grafana'));
 
 // Only MCP transport headers reach mcp-grafana. Everything else is dropped, notably Authorization and
 // X-Grafana-* (URL, credentials and org come from the Actor input only) and Origin (mcp-grafana rejects it).
@@ -146,6 +163,7 @@ const shutdown = () => {
     shuttingDown = true;
     server.close();
     child.kill('SIGTERM');
+    tailscale?.stop();
 };
 Actor.on('aborting', shutdown);
 Actor.on('migrating', shutdown);

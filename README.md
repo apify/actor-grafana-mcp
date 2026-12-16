@@ -20,6 +20,22 @@ Only add SQL datasources to Grafana whose credentials are read-only.
 
 Every request needs an Apify API token. Prefer a scoped token that can only run this Actor/task.
 
+## Grafana on a tailnet
+
+If Grafana is reachable only through [Tailscale](https://tailscale.com), also fill in:
+
+- **Tailscale auth key**: a reusable auth key, or an OAuth client secret (`tskey-client-...`) with the `auth_keys` scope.
+  OAuth client secrets do not expire, auth keys expire after at most 90 days.
+- **Tailscale tags**, e.g. `tag:grafana-mcp`. Required with an OAuth client secret.
+
+Set **Grafana URL** to the tailnet address, e.g. `https://grafana.<tailnet>.ts.net`.
+Each Standby run joins as an ephemeral node named `apify-grafana-mcp-<runId>`, and Tailscale removes it after the run ends.
+Only Grafana traffic goes through Tailscale. Limit the tag in your tailnet policy to the Grafana host, e.g.:
+
+```json
+{ "grants": [{ "src": ["tag:grafana-mcp"], "dst": ["tag:grafana"], "ip": ["443"] }] }
+```
+
 ## Connecting clients
 
 | Client | How |
