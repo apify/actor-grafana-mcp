@@ -21,6 +21,20 @@
             "type": "integer",
             "description": "Optional. Grafana organization to use when the token has access to more than one.",
             "editor": "number"
+        },
+        "tailscaleAuthKey": {
+            "title": "Tailscale auth key",
+            "type": "string",
+            "description": "Optional. Set it when Grafana is reachable only on your tailnet. A reusable auth key or an OAuth client secret (tskey-client-...). The Actor joins as an ephemeral node and sends all Grafana traffic through Tailscale.",
+            "editor": "textfield",
+            "isSecret": true,
+            "sectionCaption": "Tailscale"
+        },
+        "tailscaleTags": {
+            "title": "Tailscale tags",
+            "type": "string",
+            "description": "Optional. Comma-separated ACL tags for the node, e.g. tag:grafana-mcp. Required when the auth key is an OAuth client secret.",
+            "editor": "textfield"
         }
     }
 }
