@@ -1,4 +1,4 @@
-FROM grafana/mcp-grafana:2.1.1 AS mcp
+FROM grafana/mcp-grafana:2.7.0 AS mcp
 
 FROM apify/actor-node:22
 

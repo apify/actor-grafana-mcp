@@ -1,7 +1,7 @@
 # Grafana MCP Server
 
 Remote, **read-only** [MCP](https://modelcontextprotocol.io) server for your Grafana instance, running as an Apify Standby Actor.
-It wraps the official [`grafana/mcp-grafana`](https://github.com/grafana/mcp-grafana) (v2.1.1) with `--disable-write`,
+It wraps the official [`grafana/mcp-grafana`](https://github.com/grafana/mcp-grafana) (v2.7.0) with `--disable-write`,
 so only tools that read data from Grafana are exposed (dashboards, datasources, Prometheus, Loki, Tempo, Pyroscope, alerting, OnCall, incidents).
 
 The one exception is `query_sql` (kept with `--enable-write-tools query_sql`), so SQL datasources such as Athena can be queried.

@@ -21,7 +21,7 @@ const MISSING_CREDENTIALS_MESSAGE = 'Grafana credentials are not configured, so 
 
 if (credentialsMissing) log.warning(MISSING_CREDENTIALS_MESSAGE);
 
-// mcp-grafana's default categories (v2.1.1) plus sql, which is off by default.
+// mcp-grafana's default categories (v2.7.0) plus sql, which is off by default, and without dsquery.
 // Replacing the list drops the default, so check it again when upgrading mcp-grafana.
 const ENABLED_TOOLS = [
     'search', 'datasource', 'incident', 'prometheus', 'loki', 'alerting', 'dashboard', 'folder', 'oncall',
@@ -38,6 +38,10 @@ const child = spawn('mcp-grafana', [
     '--enabled-tools', ENABLED_TOOLS.join(','),
     '--disable-write',
     '--enable-write-tools', 'query_sql',
+    // query_sql waits for the whole Athena query, and Grafana cancels the query when this client gives up.
+    // A day of ALB logs takes 1-2 minutes; the default 30s cancels it.
+    '--grafana-timeout', '180s',
+    '--usage-stats', 'disabled',
     ...(credentialsMissing ? ['--instructions-append', MISSING_CREDENTIALS_MESSAGE] : []),
 ], {
     env: {
